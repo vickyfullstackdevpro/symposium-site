@@ -23,11 +23,9 @@ export async function POST(req) {
 
   if (payload.event === 'payment.captured') {
     const payment = payload.payload.payment.entity
-    const receipt = payment.notes?.receipt || null
     const orderId = payment.order_id
     const paymentId = payment.id
 
-    // Find the registration using the order_id we stored earlier
     const { data: reg, error: findError } = await supabaseAdmin
       .from('registrations')
       .update({
@@ -39,6 +37,10 @@ export async function POST(req) {
       .select()
       .single()
 
+    if (findError) {
+      console.error('DB UPDATE ERROR:', findError)
+    }
+
     if (!findError && reg) {
       await sendConfirmationEmail(reg)
     }
@@ -48,7 +50,7 @@ export async function POST(req) {
 }
 
 async function sendConfirmationEmail(reg) {
-  await fetch('https://api.resend.com/emails', {
+  const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
@@ -72,4 +74,11 @@ async function sendConfirmationEmail(reg) {
       `,
     }),
   })
+
+  const data = await res.json()
+  if (!res.ok) {
+    console.error('RESEND ERROR:', data)
+  } else {
+    console.log('EMAIL SENT:', data)
+  }
 }
