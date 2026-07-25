@@ -1,4 +1,54 @@
+import crypto from 'crypto'
+import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
+
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+)
+
+export async function POST(req) {
+  const body = await req.text()
+  const signature = req.headers.get('x-razorpay-signature')
+
+  const expectedSignature = crypto
+    .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET)
+    .update(body)
+    .digest('hex')
+
+  if (expectedSignature !== signature) {
+    return new Response('Invalid signature', { status: 400 })
+  }
+
+  const payload = JSON.parse(body)
+
+  if (payload.event === 'payment.captured') {
+    const payment = payload.payload.payment.entity
+    const orderId = payment.order_id
+    const paymentId = payment.id
+
+    const { data: reg, error: findError } = await supabaseAdmin
+      .from('registrations')
+      .update({
+        payment_status: 'paid',
+        razorpay_order_id: orderId,
+        razorpay_payment_id: paymentId,
+      })
+      .eq('razorpay_order_id', orderId)
+      .select()
+      .single()
+
+    if (findError) {
+      console.error('DB UPDATE ERROR:', findError)
+    }
+
+    if (!findError && reg) {
+      await sendConfirmationEmail(reg)
+    }
+  }
+
+  return new Response('ok', { status: 200 })
+}
 
 async function sendConfirmationEmail(reg) {
   const transporter = nodemailer.createTransport({
