@@ -1,14 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 
 export default function Home() {
-  const [step, setStep] = useState(1)
+  const [events, setEvents] = useState([])
+  const [selectedEventId, setSelectedEventId] = useState('')
   const [teamSize, setTeamSize] = useState(1)
   const [members, setMembers] = useState([{ name: '', email: '', phone: '', college: '' }])
   const [form, setForm] = useState({
-    event_name: '',
     team_name: '',
     leader_name: '',
     leader_email: '',
@@ -17,6 +17,16 @@ export default function Home() {
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('info')
+
+  useEffect(() => {
+    async function loadEvents() {
+      const { data, error } = await supabase.from('events').select('*').order('name')
+      if (!error) setEvents(data)
+    }
+    loadEvents()
+  }, [])
+
+  const selectedEvent = events.find((ev) => ev.id === Number(selectedEventId))
 
   function updateTeamSize(size) {
     setTeamSize(size)
@@ -32,15 +42,22 @@ export default function Home() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+
+    if (!selectedEvent) {
+      setMessageType('error')
+      setMessage('Please select an event.')
+      return
+    }
+
     setSubmitting(true)
     setMessage('')
 
-    const amount = 500
+    const amount = selectedEvent.price
 
     const { data: registration, error: regError } = await supabase
       .from('registrations')
       .insert([{
-        event_name: form.event_name,
+        event_name: selectedEvent.name,
         team_name: form.team_name,
         leader_name: form.leader_name,
         leader_email: form.leader_email,
@@ -92,7 +109,6 @@ export default function Home() {
       return
     }
 
-    // Save the order ID so the webhook can find and confirm this registration
     await supabase
       .from('registrations')
       .update({ razorpay_order_id: orderData.order.id })
@@ -103,7 +119,7 @@ export default function Home() {
       amount: orderData.order.amount,
       currency: 'INR',
       name: 'Symposium 2026',
-      description: `Registration — ${form.event_name}`,
+      description: `Registration — ${selectedEvent.name}`,
       order_id: orderData.order.id,
       handler: function () {
         setMessageType('success')
@@ -122,24 +138,14 @@ export default function Home() {
     setSubmitting(false)
   }
 
-  const steps = [
-    { n: 1, label: 'Event details' },
-    { n: 2, label: 'Team members' },
-    { n: 3, label: 'Payment' },
-  ]
-
   return (
     <main className="min-h-screen bg-[#FAF7F0]">
       <div className="max-w-2xl mx-auto px-6 py-16">
-        {/* Header */}
         <div className="mb-10">
           <p className="text-xs tracking-widest uppercase text-[#B5852E] font-medium mb-2" style={{ fontFamily: 'Inter' }}>
             Symposium 2026
           </p>
-          <h1
-            className="text-4xl text-[#14213D] leading-tight"
-            style={{ fontFamily: 'Fraunces', fontWeight: 600 }}
-          >
+          <h1 className="text-4xl text-[#14213D] leading-tight" style={{ fontFamily: 'Fraunces', fontWeight: 600 }}>
             Register your team
           </h1>
           <p className="text-[#5B6472] mt-2" style={{ fontFamily: 'Inter' }}>
@@ -147,48 +153,31 @@ export default function Home() {
           </p>
         </div>
 
-        {/* Stepper */}
-        <div className="flex items-center mb-10">
-          {steps.map((s, i) => (
-            <div key={s.n} className="flex items-center flex-1">
-              <div className="flex items-center gap-2">
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
-                    step >= s.n ? 'bg-[#14213D] text-white' : 'bg-[#E8E3D8] text-[#8B8577]'
-                  }`}
-                  style={{ fontFamily: 'Inter' }}
-                >
-                  {s.n}
-                </div>
-                <span
-                  className={`text-sm hidden sm:block ${step >= s.n ? 'text-[#14213D]' : 'text-[#8B8577]'}`}
-                  style={{ fontFamily: 'Inter' }}
-                >
-                  {s.label}
-                </span>
-              </div>
-              {i < steps.length - 1 && (
-                <div className={`flex-1 h-px mx-3 ${step > s.n ? 'bg-[#14213D]' : 'bg-[#E8E3D8]'}`} />
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* Form card */}
         <form
           onSubmit={handleSubmit}
           className="bg-white rounded-2xl border border-[#EDE8DC] shadow-sm p-8 space-y-6"
           style={{ fontFamily: 'Inter' }}
         >
-          {/* Section 1 */}
           <div className="space-y-4">
             <h2 className="text-xs uppercase tracking-wider text-[#8B8577] font-medium">Event & team</h2>
-            <Field
-              label="Event name"
-              value={form.event_name}
-              onChange={(v) => setForm({ ...form, event_name: v })}
-              placeholder="e.g. Code Sprint"
-            />
+
+            <label className="block">
+              <span className="block text-sm text-[#5B6472] mb-1">Event</span>
+              <select
+                required
+                value={selectedEventId}
+                onChange={(e) => setSelectedEventId(e.target.value)}
+                className="w-full border border-[#EDE8DC] rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#14213D]/20 focus:border-[#14213D]"
+              >
+                <option value="">Select an event</option>
+                {events.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.name} — ₹{ev.price}
+                  </option>
+                ))}
+              </select>
+            </label>
+
             <Field
               label="Team name"
               value={form.team_name}
@@ -199,7 +188,6 @@ export default function Home() {
 
           <div className="h-px bg-[#EDE8DC]" />
 
-          {/* Section 2 */}
           <div className="space-y-4">
             <h2 className="text-xs uppercase tracking-wider text-[#8B8577] font-medium">Team leader</h2>
             <Field
@@ -224,7 +212,6 @@ export default function Home() {
 
           <div className="h-px bg-[#EDE8DC]" />
 
-          {/* Section 3 */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xs uppercase tracking-wider text-[#8B8577] font-medium">Team members</h2>
@@ -245,30 +232,10 @@ export default function Home() {
                   {i === 0 ? 'Leader' : `Member ${i + 1}`}
                 </p>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field
-                    small
-                    label="Name"
-                    value={m.name}
-                    onChange={(v) => updateMember(i, 'name', v)}
-                  />
-                  <Field
-                    small
-                    label="College"
-                    value={m.college}
-                    onChange={(v) => updateMember(i, 'college', v)}
-                  />
-                  <Field
-                    small
-                    label="Email"
-                    value={m.email}
-                    onChange={(v) => updateMember(i, 'email', v)}
-                  />
-                  <Field
-                    small
-                    label="Phone"
-                    value={m.phone}
-                    onChange={(v) => updateMember(i, 'phone', v)}
-                  />
+                  <Field small label="Name" value={m.name} onChange={(v) => updateMember(i, 'name', v)} />
+                  <Field small label="College" value={m.college} onChange={(v) => updateMember(i, 'college', v)} />
+                  <Field small label="Email" value={m.email} onChange={(v) => updateMember(i, 'email', v)} />
+                  <Field small label="Phone" value={m.phone} onChange={(v) => updateMember(i, 'phone', v)} />
                 </div>
               </div>
             ))}
@@ -277,10 +244,13 @@ export default function Home() {
           <button
             type="submit"
             disabled={submitting}
-            onClick={() => setStep(3)}
-            className="w-full bg-[#14213D] hover:bg-[#1D2E52] text-white font-medium py-3.5 rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full bg-[#14213D] hover:bg-[#1D2E52] text-white font-medium py-3.5 rounded-xl transition-colors disabled:opacity-50"
           >
-            {submitting ? 'Preparing payment…' : 'Continue to payment — ₹500'}
+            {submitting
+              ? 'Preparing payment…'
+              : selectedEvent
+              ? `Continue to payment — ₹${selectedEvent.price}`
+              : 'Continue to payment'}
           </button>
 
           {message && (
