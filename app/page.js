@@ -76,25 +76,65 @@ export default function Home() {
 
     const amount = selectedEvent.price
 
-    const { data: registration, error: regError } = await supabase
+    // Check if this exact registration was already started but left pending (e.g. payment was cancelled before)
+    const { data: pendingMatch } = await supabase
       .from('registrations')
-      .insert([{
-        event_name: selectedEvent.event,
-        team_name: form.team_name,
-        leader_name: form.leader_name,
-        leader_email: form.leader_email,
-        leader_phone: form.leader_phone,
-        amount: amount,
-        payment_status: 'pending',
-      }])
-      .select()
-      .single()
+      .select('id')
+      .eq('event_name', selectedEvent.event)
+      .eq('team_name', form.team_name)
+      .eq('leader_email', form.leader_email)
+      .eq('payment_status', 'pending')
+      .maybeSingle()
 
-    if (regError) {
-      setMessageType('error')
-      setMessage('Something went wrong saving your registration: ' + regError.message)
-      setSubmitting(false)
-      return
+    let registration
+
+    if (pendingMatch) {
+      // Reuse the existing pending row instead of creating a new one
+      const { data: updated, error: updateError } = await supabase
+        .from('registrations')
+        .update({
+          leader_name: form.leader_name,
+          leader_phone: form.leader_phone,
+          amount: amount,
+        })
+        .eq('id', pendingMatch.id)
+        .select()
+        .single()
+
+      if (updateError) {
+        setMessageType('error')
+        setMessage('Something went wrong updating your registration: ' + updateError.message)
+        setSubmitting(false)
+        return
+      }
+
+      registration = updated
+
+      // Clear old team members before re-adding the current list
+      await supabase.from('team_members').delete().eq('registration_id', registration.id)
+    } else {
+      const { data: inserted, error: regError } = await supabase
+        .from('registrations')
+        .insert([{
+          event_name: selectedEvent.event,
+          team_name: form.team_name,
+          leader_name: form.leader_name,
+          leader_email: form.leader_email,
+          leader_phone: form.leader_phone,
+          amount: amount,
+          payment_status: 'pending',
+        }])
+        .select()
+        .single()
+
+      if (regError) {
+        setMessageType('error')
+        setMessage('Something went wrong saving your registration: ' + regError.message)
+        setSubmitting(false)
+        return
+      }
+
+      registration = inserted
     }
 
     const membersToInsert = members.map((m, i) => ({
@@ -278,10 +318,10 @@ export default function Home() {
           {message && (
             <div
               className={`text-sm rounded-lg p-3 ${messageType === 'error'
-                  ? 'bg-red-50 text-red-700'
-                  : messageType === 'success'
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'bg-blue-50 text-blue-700'
+                ? 'bg-red-50 text-red-700'
+                : messageType === 'success'
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-blue-50 text-blue-700'
                 }`}
             >
               {message}
