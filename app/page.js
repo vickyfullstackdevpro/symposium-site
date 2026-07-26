@@ -52,6 +52,28 @@ export default function Home() {
     setSubmitting(true)
     setMessage('')
 
+    // Check for duplicate registration (same email + same event, already paid)
+    const { data: existing, error: checkError } = await supabase
+      .from('registrations')
+      .select('id')
+      .eq('event_name', selectedEvent.event)
+      .eq('leader_email', form.leader_email)
+      .eq('payment_status', 'paid')
+
+    if (checkError) {
+      setMessageType('error')
+      setMessage('Could not verify registration: ' + checkError.message)
+      setSubmitting(false)
+      return
+    }
+
+    if (existing && existing.length > 0) {
+      setMessageType('error')
+      setMessage('This email is already registered and paid for this event.')
+      setSubmitting(false)
+      return
+    }
+
     const amount = selectedEvent.price
 
     const { data: registration, error: regError } = await supabase
