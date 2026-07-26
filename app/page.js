@@ -59,6 +59,7 @@ export default function Home() {
       .eq('event_name', selectedEvent.event)
       .eq('leader_email', form.leader_email)
       .eq('payment_status', 'paid')
+      .eq('team_name',form.team_name)
 
     if (checkError) {
       setMessageType('error')
