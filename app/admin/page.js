@@ -138,7 +138,7 @@ export default function AdminPage() {
                   <th className="p-3">Members</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="text-[#14213D]">
                 {filtered.map((r) => (
                   <tr key={r.id} className="border-t border-[#EDE8DC]">
                     <td className="p-3">{r.id}</td>
