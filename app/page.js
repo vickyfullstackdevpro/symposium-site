@@ -57,9 +57,8 @@ export default function Home() {
       .from('registrations')
       .select('id')
       .eq('event_name', selectedEvent.event)
-      .eq('leader_email', form.leader_email)
+      .eq('team_name', form.team_name)
       .eq('payment_status', 'paid')
-      .eq('team_name',form.team_name)
 
     if (checkError) {
       setMessageType('error')
@@ -70,7 +69,7 @@ export default function Home() {
 
     if (existing && existing.length > 0) {
       setMessageType('error')
-      setMessage('This email is already registered and paid for this event.')
+      setMessage('This Email or Team Name is already registered and paid for this event.')
       setSubmitting(false)
       return
     }
@@ -272,19 +271,18 @@ export default function Home() {
             {submitting
               ? 'Preparing payment…'
               : selectedEvent
-              ? `Continue to payment — ₹${selectedEvent.price}`
-              : 'Continue to payment'}
+                ? `Continue to payment — ₹${selectedEvent.price}`
+                : 'Continue to payment'}
           </button>
 
           {message && (
             <div
-              className={`text-sm rounded-lg p-3 ${
-                messageType === 'error'
+              className={`text-sm rounded-lg p-3 ${messageType === 'error'
                   ? 'bg-red-50 text-red-700'
                   : messageType === 'success'
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-blue-50 text-blue-700'
-              }`}
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-blue-50 text-blue-700'
+                }`}
             >
               {message}
             </div>
@@ -309,9 +307,8 @@ function Field({ label, value, onChange, type = 'text', placeholder, small }) {
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full border border-[#EDE8DC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#14213D]/20 focus:border-[#14213D] transition-colors ${
-          small ? 'text-sm px-3 py-2' : 'px-4 py-2.5'
-        }`}
+        className={`w-full border border-[#EDE8DC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#14213D]/20 focus:border-[#14213D] transition-colors ${small ? 'text-sm px-3 py-2' : 'px-4 py-2.5'
+          }`}
       />
     </label>
   )
