@@ -20,7 +20,7 @@ export default function Home() {
 
   useEffect(() => {
     async function loadEvents() {
-      const { data, error } = await supabase.from('events').select('*').order('name')
+      const { data, error } = await supabase.from('events').select('*').order('event')
       if (!error) setEvents(data)
     }
     loadEvents()
@@ -57,7 +57,7 @@ export default function Home() {
     const { data: registration, error: regError } = await supabase
       .from('registrations')
       .insert([{
-        event_name: selectedEvent.name,
+        event_name: selectedEvent.event,
         team_name: form.team_name,
         leader_name: form.leader_name,
         leader_email: form.leader_email,
@@ -119,7 +119,7 @@ export default function Home() {
       amount: orderData.order.amount,
       currency: 'INR',
       name: 'Symposium 2026',
-      description: `Registration — ${selectedEvent.name}`,
+      description: `Registration — ${selectedEvent.event}`,
       order_id: orderData.order.id,
       handler: function () {
         setMessageType('success')
@@ -172,7 +172,7 @@ export default function Home() {
                 <option value="">Select an event</option>
                 {events.map((ev) => (
                   <option key={ev.id} value={ev.id}>
-                    {ev.name} — ₹{ev.price}
+                    {ev.event} — ₹{ev.price}
                   </option>
                 ))}
               </select>
