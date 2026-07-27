@@ -3,6 +3,18 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 
+function sanitizeText(value) {
+  return value.replace(/[^a-zA-Z0-9 ]/g, '')
+}
+
+function sanitizePhone(value) {
+  return value.replace(/[^0-9]/g, '').slice(0, 10)
+}
+
+function isValidEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+}
+
 export default function Home() {
   const [events, setEvents] = useState([])
   const [selectedEventId, setSelectedEventId] = useState('')
@@ -49,10 +61,34 @@ export default function Home() {
       return
     }
 
+    if (!isValidEmail(form.leader_email)) {
+      setMessageType('error')
+      setMessage('Please enter a valid leader email address.')
+      return
+    }
+
+    if (form.leader_phone.length !== 10) {
+      setMessageType('error')
+      setMessage('Leader phone number must be exactly 10 digits.')
+      return
+    }
+
+    for (const m of members) {
+      if (!isValidEmail(m.email)) {
+        setMessageType('error')
+        setMessage(`Please enter a valid email for ${m.name || 'a team member'}.`)
+        return
+      }
+      if (m.phone.length !== 10) {
+        setMessageType('error')
+        setMessage(`Phone number must be exactly 10 digits for ${m.name || 'a team member'}.`)
+        return
+      }
+    }
+
     setSubmitting(true)
     setMessage('')
 
-    // Check for duplicate registration (same email + same event, already paid)
     const { data: existing, error: checkError } = await supabase
       .from('registrations')
       .select('id')
@@ -76,7 +112,6 @@ export default function Home() {
 
     const amount = selectedEvent.price
 
-    // Check if this exact registration was already started but left pending (e.g. payment was cancelled before)
     const { data: pendingMatch } = await supabase
       .from('registrations')
       .select('id')
@@ -89,7 +124,6 @@ export default function Home() {
     let registration
 
     if (pendingMatch) {
-      // Reuse the existing pending row instead of creating a new one
       const { data: updated, error: updateError } = await supabase
         .from('registrations')
         .update({
@@ -109,8 +143,6 @@ export default function Home() {
       }
 
       registration = updated
-
-      // Clear old team members before re-adding the current list
       await supabase.from('team_members').delete().eq('registration_id', registration.id)
     } else {
       const { data: inserted, error: regError } = await supabase
@@ -245,6 +277,7 @@ export default function Home() {
               value={form.team_name}
               onChange={(v) => setForm({ ...form, team_name: v })}
               placeholder="e.g. Byte Force"
+              sanitize="text"
             />
           </div>
 
@@ -256,6 +289,7 @@ export default function Home() {
               label="Full name"
               value={form.leader_name}
               onChange={(v) => setForm({ ...form, leader_name: v })}
+              sanitize="text"
             />
             <div className="grid grid-cols-2 gap-4">
               <Field
@@ -268,6 +302,7 @@ export default function Home() {
                 label="Phone"
                 value={form.leader_phone}
                 onChange={(v) => setForm({ ...form, leader_phone: v })}
+                sanitize="phone"
               />
             </div>
           </div>
@@ -294,10 +329,10 @@ export default function Home() {
                   {i === 0 ? 'Leader' : `Member ${i + 1}`}
                 </p>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field small label="Name" value={m.name} onChange={(v) => updateMember(i, 'name', v)} />
-                  <Field small label="College" value={m.college} onChange={(v) => updateMember(i, 'college', v)} />
+                  <Field small label="Name" value={m.name} onChange={(v) => updateMember(i, 'name', v)} sanitize="text" />
+                  <Field small label="College" value={m.college} onChange={(v) => updateMember(i, 'college', v)} sanitize="text" />
                   <Field small label="Email" value={m.email} onChange={(v) => updateMember(i, 'email', v)} />
-                  <Field small label="Phone" value={m.phone} onChange={(v) => updateMember(i, 'phone', v)} />
+                  <Field small label="Phone" value={m.phone} onChange={(v) => updateMember(i, 'phone', v)} sanitize="phone" />
                 </div>
               </div>
             ))}
@@ -337,7 +372,14 @@ export default function Home() {
   )
 }
 
-function Field({ label, value, onChange, type = 'text', placeholder, small }) {
+function Field({ label, value, onChange, type = 'text', placeholder, small, sanitize }) {
+  function handleChange(e) {
+    let v = e.target.value
+    if (sanitize === 'text') v = sanitizeText(v)
+    if (sanitize === 'phone') v = sanitizePhone(v)
+    onChange(v)
+  }
+
   return (
     <label className="block">
       <span className={`block text-[#5B6472] mb-1 ${small ? 'text-xs' : 'text-sm'}`}>{label}</span>
@@ -346,7 +388,8 @@ function Field({ label, value, onChange, type = 'text', placeholder, small }) {
         required
         value={value}
         placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={handleChange}
+        inputMode={sanitize === 'phone' ? 'numeric' : undefined}
         className={`w-full border border-[#EDE8DC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#14213D]/20 focus:border-[#14213D] transition-colors ${small ? 'text-sm px-3 py-2' : 'px-4 py-2.5'
           }`}
       />
