@@ -19,11 +19,12 @@ export default function AdminPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password }),
     })
+    const data = await res.json()
     if (res.ok) {
       setAuthed(true)
       loadData()
     } else {
-      setLoginError('Wrong password.')
+      setLoginError(data.error || 'Wrong password.')
     }
   }
 
