@@ -11,6 +11,10 @@ function sanitizePhone(value) {
   return value.replace(/[^0-9]/g, '').slice(0, 10)
 }
 
+function sanitizeEmail(value) {
+  return value.replace(/[^a-zA-Z0-9. @]/g, '')
+}
+
 function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
@@ -297,6 +301,7 @@ export default function Home() {
                 type="email"
                 value={form.leader_email}
                 onChange={(v) => setForm({ ...form, leader_email: v })}
+                sanitize="email"
               />
               <Field
                 label="Phone"
@@ -331,7 +336,7 @@ export default function Home() {
                 <div className="grid grid-cols-2 gap-3">
                   <Field small label="Name" value={m.name} onChange={(v) => updateMember(i, 'name', v)} sanitize="text" />
                   <Field small label="College" value={m.college} onChange={(v) => updateMember(i, 'college', v)} sanitize="text" />
-                  <Field small label="Email" value={m.email} onChange={(v) => updateMember(i, 'email', v)} />
+                  <Field small label="Email" value={m.email} onChange={(v) => updateMember(i, 'email', v)} sanitize="email" />
                   <Field small label="Phone" value={m.phone} onChange={(v) => updateMember(i, 'phone', v)} sanitize="phone" />
                 </div>
               </div>
@@ -377,6 +382,7 @@ function Field({ label, value, onChange, type = 'text', placeholder, small, sani
     let v = e.target.value
     if (sanitize === 'text') v = sanitizeText(v)
     if (sanitize === 'phone') v = sanitizePhone(v)
+    if (sanitize === 'email') v = sanitizeEmail(v)
     onChange(v)
   }
 
