@@ -23,12 +23,13 @@ export default function Home() {
   const [events, setEvents] = useState([])
   const [selectedEventId, setSelectedEventId] = useState('')
   const [teamSize, setTeamSize] = useState(1)
-  const [members, setMembers] = useState([{ name: '', email: '', phone: '', college: '' }])
+  const [members, setMembers] = useState([]) // additional members only, leader is separate
   const [form, setForm] = useState({
     team_name: '',
     leader_name: '',
     leader_email: '',
     leader_phone: '',
+    leader_college: '',
   })
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('')
@@ -46,7 +47,8 @@ export default function Home() {
 
   function updateTeamSize(size) {
     setTeamSize(size)
-    const newMembers = Array.from({ length: size }, (_, i) => members[i] || { name: '', email: '', phone: '', college: '' })
+    const additionalCount = Math.max(size - 1, 0)
+    const newMembers = Array.from({ length: additionalCount }, (_, i) => members[i] || { name: '', email: '', phone: '', college: '' })
     setMembers(newMembers)
   }
 
@@ -173,14 +175,27 @@ export default function Home() {
       registration = inserted
     }
 
-    const membersToInsert = members.map((m, i) => ({
-      registration_id: registration.id,
-      name: m.name,
-      email: m.email,
-      phone: m.phone,
-      college: m.college,
-      role: i === 0 ? 'leader' : 'member',
-    }))
+    // Leader is always the first team_members row, using their details from the form
+    const membersToInsert = [
+      {
+        registration_id: registration.id,
+        name: form.leader_name,
+        email: form.leader_email,
+        phone: form.leader_phone,
+        college: form.leader_college,
+        team_name: form.team_name,
+        role: 'leader',
+      },
+      ...members.map((m) => ({
+        registration_id: registration.id,
+        name: m.name,
+        email: m.email,
+        phone: m.phone,
+        college: m.college,
+        team_name: form.team_name,
+        role: 'member',
+      })),
+    ]
 
     const { error: memberError } = await supabase
       .from('team_members')
@@ -289,12 +304,20 @@ export default function Home() {
 
           <div className="space-y-4">
             <h2 className="text-xs uppercase tracking-wider text-[#8B8577] font-medium">Team leader</h2>
-            <Field
-              label="Full name"
-              value={form.leader_name}
-              onChange={(v) => setForm({ ...form, leader_name: v })}
-              sanitize="text"
-            />
+            <div className="grid grid-cols-2 gap-4">
+              <Field
+                label="Full name"
+                value={form.leader_name}
+                onChange={(v) => setForm({ ...form, leader_name: v })}
+                sanitize="text"
+              />
+              <Field
+                label="College"
+                value={form.leader_college}
+                onChange={(v) => setForm({ ...form, leader_college: v })}
+                sanitize="text"
+              />
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <Field
                 label="Email"
@@ -316,22 +339,26 @@ export default function Home() {
 
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs uppercase tracking-wider text-[#8B8577] font-medium">Team members</h2>
+              <h2 className="text-xs uppercase tracking-wider text-[#8B8577] font-medium">Team size</h2>
               <select
                 className="text-sm border border-[#EDE8DC] rounded-lg px-3 py-1.5 text-[#14213D] focus:outline-none focus:ring-2 focus:ring-[#14213D]/20"
                 value={teamSize}
                 onChange={(e) => updateTeamSize(Number(e.target.value))}
               >
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>{n} member{n > 1 ? 's' : ''}</option>
+                  <option key={n} value={n}>{n} member{n > 1 ? 's' : ''} (including leader)</option>
                 ))}
               </select>
             </div>
 
+            {members.length > 0 && (
+              <p className="text-xs text-[#8B8577]">Add details for the rest of your team below.</p>
+            )}
+
             {members.map((m, i) => (
               <div key={i} className="bg-[#FAF7F0] rounded-xl p-4 space-y-3">
                 <p className="text-sm font-medium text-[#14213D]">
-                  {i === 0 ? 'Leader' : `Member ${i + 1}`}
+                  Member {i + 2}
                 </p>
                 <div className="grid grid-cols-2 gap-3">
                   <Field small label="Name" value={m.name} onChange={(v) => updateMember(i, 'name', v)} sanitize="text" />

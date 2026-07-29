@@ -53,9 +53,13 @@ export default function AdminPage() {
     return true
   })
 
+  const totalMoney = filtered
+    .filter((r) => r.payment_status === 'paid')
+    .reduce((sum, r) => sum + Number(r.amount || 0), 0)
+
   function exportCSV() {
     const rows = [
-      ['Registration ID', 'Event', 'Team Name', 'Leader Name', 'Leader Email', 'Leader Phone', 'Amount', 'Status', 'Payment ID', 'Members'],
+      ['Registration ID', 'Event', 'Team Name', 'Leader Name', 'Leader Email', 'Leader Phone', 'Amount', 'Status', 'Payment ID', 'Members (name - team)'],
       ...filtered.map((r) => [
         r.id,
         r.event_name,
@@ -66,7 +70,7 @@ export default function AdminPage() {
         r.amount,
         r.payment_status,
         r.razorpay_payment_id || '',
-        r.team_members?.map((m) => m.name).join('; ') || '',
+        r.team_members?.map((m) => `${m.name} (${m.team_name || r.team_name})`).join('; ') || '',
       ]),
     ]
     const csv = rows.map((row) => row.map((cell) => `"${cell}"`).join(',')).join('\n')
@@ -125,40 +129,50 @@ export default function AdminPage() {
         {loading ? (
           <p>Loading…</p>
         ) : (
-          <div className="bg-white rounded-xl border border-[#EDE8DC] overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-[#FAF7F0] text-[#5B6472] text-left">
-                <tr>
-                  <th className="p-3">ID</th>
-                  <th className="p-3">Event</th>
-                  <th className="p-3">Team</th>
-                  <th className="p-3">Leader</th>
-                  <th className="p-3">Email</th>
-                  <th className="p-3">Amount</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Members</th>
-                </tr>
-              </thead>
-              <tbody className="text-[#14213D]">
-                {filtered.map((r) => (
-                  <tr key={r.id} className="border-t border-[#EDE8DC]">
-                    <td className="p-3">{r.id}</td>
-                    <td className="p-3">{r.event_name}</td>
-                    <td className="p-3">{r.team_name}</td>
-                    <td className="p-3">{r.leader_name}</td>
-                    <td className="p-3">{r.leader_email}</td>
-                    <td className="p-3">₹{r.amount}</td>
-                    <td className="p-3">
-                      <span className={`px-2 py-1 rounded-full text-xs ${r.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                        {r.payment_status}
-                      </span>
-                    </td>
-                    <td className="p-3">{r.team_members?.length || 0}</td>
+          <>
+            <div className="bg-white rounded-xl border border-[#EDE8DC] overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-[#FAF7F0] text-[#5B6472] text-left">
+                  <tr>
+                    <th className="p-3">ID</th>
+                    <th className="p-3">Event</th>
+                    <th className="p-3">Team</th>
+                    <th className="p-3">Leader</th>
+                    <th className="p-3">Email</th>
+                    <th className="p-3">Amount</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3">Members</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="text-[#14213D]">
+                  {filtered.map((r) => (
+                    <tr key={r.id} className="border-t border-[#EDE8DC]">
+                      <td className="p-3">{r.id}</td>
+                      <td className="p-3">{r.event_name}</td>
+                      <td className="p-3">{r.team_name}</td>
+                      <td className="p-3">{r.leader_name}</td>
+                      <td className="p-3">{r.leader_email}</td>
+                      <td className="p-3">₹{r.amount}</td>
+                      <td className="p-3">
+                        <span className={`px-2 py-1 rounded-full text-xs ${r.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                          {r.payment_status}
+                        </span>
+                      </td>
+                      <td className="p-3">
+                        {r.team_members?.length > 0
+                          ? r.team_members.map((m) => `${m.name} (${m.team_name || r.team_name})`).join(', ')
+                          : 0}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-4 text-right text-lg font-semibold text-[#14213D]">
+              Total Money = ₹{totalMoney}
+            </div>
+          </>
         )}
       </div>
     </main>
