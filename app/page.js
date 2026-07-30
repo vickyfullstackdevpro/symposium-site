@@ -23,7 +23,7 @@ export default function Home() {
   const [events, setEvents] = useState([])
   const [selectedEventId, setSelectedEventId] = useState('')
   const [teamSize, setTeamSize] = useState(1)
-  const [members, setMembers] = useState([]) // additional members only, leader is separate
+  const [members, setMembers] = useState([])
   const [form, setForm] = useState({
     team_name: '',
     leader_name: '',
@@ -44,11 +44,24 @@ export default function Home() {
   }, [])
 
   const selectedEvent = events.find((ev) => ev.id === Number(selectedEventId))
+  const minSize = selectedEvent?.min_size || 1
+  const maxSize = selectedEvent?.max_size || 5
+
+  function handleEventChange(id) {
+    setSelectedEventId(id)
+    const ev = events.find((e) => e.id === Number(id))
+    if (ev) {
+      const min = ev.min_size || 1
+      updateTeamSize(min)
+    }
+  }
 
   function updateTeamSize(size) {
     setTeamSize(size)
     const additionalCount = Math.max(size - 1, 0)
-    const newMembers = Array.from({ length: additionalCount }, (_, i) => members[i] || { name: '', email: '', phone: '', college: '' })
+    const newMembers = Array.from({ length: additionalCount }, (_, i) =>
+      members[i] || { name: '', email: '', phone: '', college: form.leader_college }
+    )
     setMembers(newMembers)
   }
 
@@ -58,12 +71,24 @@ export default function Home() {
     setMembers(updated)
   }
 
+  function handleLeaderCollegeChange(value) {
+    setForm({ ...form, leader_college: value })
+    // Keep members' college in sync unless they've been individually edited already
+    setMembers((prev) => prev.map((m) => (m.college === form.leader_college || m.college === '' ? { ...m, college: value } : m)))
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
 
     if (!selectedEvent) {
       setMessageType('error')
       setMessage('Please select an event.')
+      return
+    }
+
+    if (teamSize < minSize || teamSize > maxSize) {
+      setMessageType('error')
+      setMessage(`This event requires a team size between ${minSize} and ${maxSize}.`)
       return
     }
 
@@ -90,6 +115,22 @@ export default function Home() {
         setMessage(`Phone number must be exactly 10 digits for ${m.name || 'a team member'}.`)
         return
       }
+    }
+
+    // Check every email and phone in the team is unique (leader + all members)
+    const allEmails = [form.leader_email.toLowerCase(), ...members.map((m) => m.email.toLowerCase())]
+    const allPhones = [form.leader_phone, ...members.map((m) => m.phone)]
+
+    if (new Set(allEmails).size !== allEmails.length) {
+      setMessageType('error')
+      setMessage('Each team member must have a different email address.')
+      return
+    }
+
+    if (new Set(allPhones).size !== allPhones.length) {
+      setMessageType('error')
+      setMessage('Each team member must have a different phone number.')
+      return
     }
 
     setSubmitting(true)
@@ -175,7 +216,6 @@ export default function Home() {
       registration = inserted
     }
 
-    // Leader is always the first team_members row, using their details from the form
     const membersToInsert = [
       {
         registration_id: registration.id,
@@ -274,22 +314,13 @@ export default function Home() {
           <div className="space-y-4">
             <h2 className="text-xs uppercase tracking-wider text-[#8B8577] font-medium">Event & team</h2>
 
-            <label className="block">
-              <span className="block text-sm text-[#5B6472] mb-1">Event</span>
-              <select
-                required
-                value={selectedEventId}
-                onChange={(e) => setSelectedEventId(e.target.value)}
-                className="w-full border border-[#EDE8DC] rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#14213D]/20 focus:border-[#14213D]"
-              >
-                <option value="">Select an event</option>
-                {events.map((ev) => (
-                  <option key={ev.id} value={ev.id}>
-                    {ev.event} — ₹{ev.price}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Select
+              label="Event"
+              value={selectedEventId}
+              onChange={handleEventChange}
+              placeholder="Select an event"
+              options={events.map((ev) => ({ value: ev.id, label: `${ev.event} — ₹${ev.price}` }))}
+            />
 
             <Field
               label="Team name"
@@ -314,7 +345,7 @@ export default function Home() {
               <Field
                 label="College"
                 value={form.leader_college}
-                onChange={(v) => setForm({ ...form, leader_college: v })}
+                onChange={handleLeaderCollegeChange}
                 sanitize="text"
               />
             </div>
@@ -340,16 +371,23 @@ export default function Home() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xs uppercase tracking-wider text-[#8B8577] font-medium">Team size</h2>
-              <select
-                className="text-sm border border-[#EDE8DC] rounded-lg px-3 py-1.5 text-[#14213D] focus:outline-none focus:ring-2 focus:ring-[#14213D]/20"
+              <Select
                 value={teamSize}
-                onChange={(e) => updateTeamSize(Number(e.target.value))}
-              >
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>{n} member{n > 1 ? 's' : ''} (including leader)</option>
-                ))}
-              </select>
+                onChange={(v) => updateTeamSize(Number(v))}
+                disabled={!selectedEvent}
+                options={Array.from({ length: maxSize - minSize + 1 }, (_, i) => minSize + i).map((n) => ({
+                  value: n,
+                  label: `${n} member${n > 1 ? 's' : ''} (incl. leader)`,
+                }))}
+                compact
+              />
             </div>
+
+            {selectedEvent && (
+              <p className="text-xs text-[#8B8577]">
+                This event requires {minSize === maxSize ? `exactly ${minSize}` : `${minSize}–${maxSize}`} member(s).
+              </p>
+            )}
 
             {members.length > 0 && (
               <p className="text-xs text-[#8B8577]">Add details for the rest of your team below.</p>
@@ -426,6 +464,36 @@ function Field({ label, value, onChange, type = 'text', placeholder, small, sani
         className={`w-full border border-[#EDE8DC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#14213D]/20 focus:border-[#14213D] transition-colors ${small ? 'text-sm px-3 py-2' : 'px-4 py-2.5'
           }`}
       />
+    </label>
+  )
+}
+
+function Select({ label, value, onChange, options, placeholder, disabled, compact }) {
+  return (
+    <label className="block">
+      {label && <span className="block text-sm text-[#5B6472] mb-1">{label}</span>}
+      <div className="relative">
+        <select
+          required
+          disabled={disabled}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`w-full appearance-none border border-[#EDE8DC] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#14213D]/20 focus:border-[#14213D] transition-colors disabled:opacity-50 disabled:bg-[#FAF7F0] ${
+            compact ? 'text-sm px-3 py-1.5 pr-8' : 'px-4 py-2.5 pr-9'
+          }`}
+        >
+          {placeholder && <option value="">{placeholder}</option>}
+          {options.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+        <svg
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8B8577]"
+          fill="none" stroke="currentColor" viewBox="0 0 24 24"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
+      </div>
     </label>
   )
 }
