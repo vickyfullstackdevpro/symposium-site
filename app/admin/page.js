@@ -59,8 +59,9 @@ export default function AdminPage() {
 
   function exportCSV() {
     const rows = [
-      ['Registration ID', 'Event', 'Team Name', 'Leader Name', 'Leader Email', 'Leader Phone', 'Amount', 'Status', 'Payment ID', 'Members (name - team)'],
-      ...filtered.map((r) => [
+      ['S.No', 'Registration ID', 'Event', 'Team Name', 'Leader Name', 'Leader Email', 'Leader Phone', 'Amount', 'Status', 'Payment ID', 'Members'],
+      ...filtered.map((r, i) => [
+        i + 1,
         r.id,
         r.event_name,
         r.team_name,
@@ -70,7 +71,7 @@ export default function AdminPage() {
         r.amount,
         r.payment_status,
         r.razorpay_payment_id || '',
-        r.team_members?.map((m) => `${m.name} (${m.team_name || r.team_name})`).join('; ') || '',
+        r.team_members?.map((m) => m.name).join('; ') || '',
       ]),
     ]
     const csv = rows.map((row) => row.map((cell) => `"${cell}"`).join(',')).join('\n')
@@ -114,11 +115,11 @@ export default function AdminPage() {
         </div>
 
         <div className="flex gap-3 mb-4">
-          <select value={filterEvent} onChange={(e) => setFilterEvent(e.target.value)} className="border border-[#EDE8DC] rounded-lg px-3 py-2 text-sm">
+          <select value={filterEvent} onChange={(e) => setFilterEvent(e.target.value)} className="border border-[#EDE8DC] rounded-lg px-3 py-2 text-sm bg-white">
             <option value="all">All events</option>
             {events.map((ev) => <option key={ev} value={ev}>{ev}</option>)}
           </select>
-          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="border border-[#EDE8DC] rounded-lg px-3 py-2 text-sm">
+          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="border border-[#EDE8DC] rounded-lg px-3 py-2 text-sm bg-white">
             <option value="all">All statuses</option>
             <option value="paid">Paid</option>
             <option value="pending">Pending</option>
@@ -134,6 +135,7 @@ export default function AdminPage() {
               <table className="w-full text-sm">
                 <thead className="bg-[#FAF7F0] text-[#5B6472] text-left">
                   <tr>
+                    <th className="p-3">S.No</th>
                     <th className="p-3">ID</th>
                     <th className="p-3">Event</th>
                     <th className="p-3">Team</th>
@@ -145,8 +147,9 @@ export default function AdminPage() {
                   </tr>
                 </thead>
                 <tbody className="text-[#14213D]">
-                  {filtered.map((r) => (
+                  {filtered.map((r, i) => (
                     <tr key={r.id} className="border-t border-[#EDE8DC]">
+                      <td className="p-3">{i + 1}</td>
                       <td className="p-3">{r.id}</td>
                       <td className="p-3">{r.event_name}</td>
                       <td className="p-3">{r.team_name}</td>
@@ -160,7 +163,7 @@ export default function AdminPage() {
                       </td>
                       <td className="p-3">
                         {r.team_members?.length > 0
-                          ? r.team_members.map((m) => `${m.name} (${m.team_name || r.team_name})`).join(', ')
+                          ? r.team_members.map((m) => m.name).join(', ')
                           : 0}
                       </td>
                     </tr>

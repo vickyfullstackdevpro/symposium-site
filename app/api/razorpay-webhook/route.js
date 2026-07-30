@@ -1,6 +1,7 @@
 import crypto from 'crypto'
 import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
+import QRCode from 'qrcode'
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -26,6 +27,7 @@ export async function POST(req) {
     const payment = payload.payload.payment.entity
     const orderId = payment.order_id
     const paymentId = payment.id
+    const qrToken = crypto.randomBytes(16).toString('hex')
 
     const { data: reg, error: findError } = await supabaseAdmin
       .from('registrations')
@@ -33,6 +35,7 @@ export async function POST(req) {
         payment_status: 'paid',
         razorpay_order_id: orderId,
         razorpay_payment_id: paymentId,
+        qr_token: qrToken,
       })
       .eq('razorpay_order_id', orderId)
       .select()
@@ -43,14 +46,19 @@ export async function POST(req) {
     }
 
     if (!findError && reg) {
-      await sendConfirmationEmail(reg)
+      const { data: teamMembers } = await supabaseAdmin
+        .from('team_members')
+        .select('name, role')
+        .eq('registration_id', reg.id)
+
+      await sendConfirmationEmail(reg, teamMembers || [])
     }
   }
 
   return new Response('ok', { status: 200 })
 }
 
-async function sendConfirmationEmail(reg) {
+async function sendConfirmationEmail(reg, teamMembers) {
   const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
@@ -58,6 +66,13 @@ async function sendConfirmationEmail(reg) {
       pass: process.env.GMAIL_APP_PASSWORD,
     },
   })
+
+  const membersList = teamMembers
+    .map((m) => `<li>${m.name}${m.role === 'leader' ? ' (Leader)' : ''}</li>`)
+    .join('')
+
+  const qrContent = `${reg.id}:${reg.qr_token}`
+  const qrBuffer = await QRCode.toBuffer(qrContent, { width: 300 })
 
   try {
     await transporter.sendMail({
@@ -74,8 +89,19 @@ async function sendConfirmationEmail(reg) {
           <li><strong>Amount Paid:</strong> ₹${reg.amount}</li>
           <li><strong>Payment ID:</strong> ${reg.razorpay_payment_id}</li>
         </ul>
+        <p><strong>Team Members:</strong></p>
+        <ul>${membersList}</ul>
+        <p><strong>Show this QR code at the entrance on the day of the event:</strong></p>
+        <img src="cid:qrcode" alt="Entry QR Code" />
         <p>Please keep this email as your confirmation. See you at the event!</p>
       `,
+      attachments: [
+        {
+          filename: 'entry-qr.png',
+          content: qrBuffer,
+          cid: 'qrcode',
+        },
+      ],
     })
     console.log('EMAIL SENT to', reg.leader_email)
   } catch (err) {
