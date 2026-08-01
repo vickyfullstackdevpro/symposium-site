@@ -297,8 +297,8 @@ export default function Home() {
       {/* Sticky Navbar */}
       <header className="sticky top-0 z-50 flex justify-center items-center py-4 px-6 bg-white border-b border-slate-100 shadow-sm">
         <div className="flex items-center gap-5">
-          <img src="/img/logo.png" alt="College Logo" className="h-10 sm:h-14 object-contain transition-transform hover:scale-105 cursor-pointer" />
-          <img src="/img/title.png" alt="Symposium Title" className="h-10 sm:h-14 object-contain transition-transform hover:scale-105 cursor-pointer" />
+          <img src="/Img/logo.png" alt="College Logo" className="h-10 sm:h-14 object-contain transition-transform hover:scale-105 cursor-pointer" />
+          <img src="/Img/title.png" alt="Symposium Title" className="h-10 sm:h-14 object-contain transition-transform hover:scale-105 cursor-pointer" />
         </div>
       </header>
 
@@ -343,19 +343,18 @@ export default function Home() {
       </section>
 
       {/* Footer Contact Section */}
-      <section className="relative w-full min-h-[250px] bg-cover bg-center flex justify-center items-center p-8 mt-10 bg-[linear-gradient(rgba(0,0,0,0.75),rgba(0,0,0,0.75)),url('/img/college-bottom.jpg')]">
-        <div className="text-center max-w-lg w-full text-white">
-          <h3 className="font-orbitron text-xl mb-4 tracking-widest uppercase">Get in Touch</h3>
-          <p className="text-slate-300 text-xs sm:text-sm my-1">
-            <strong className="text-white">Email:</strong> symposium@mahendra.edu
-          </p>
-          <p className="text-slate-300 text-xs sm:text-sm my-1">
-            <strong className="text-white">Phone:</strong> +91 98765 43210
-          </p>
-          <p className="text-slate-300 text-xs sm:text-sm my-1">
-            <strong className="text-white">Location:</strong> Mahendra Institute of Technology Campus
-          </p>
-        </div>
+      <section className="relative w-full min-h-[250px] bg-cover bg-center flex justify-center items-center p-8 mt-10 bg-[linear-gradient(rgba(0,0,0,0.75),rgba(0,0,0,0.75)),url('/Img/college-bottom.jpg')]">        <div className="text-center max-w-lg w-full text-white">
+        <h3 className="font-orbitron text-xl mb-4 tracking-widest uppercase">Get in Touch</h3>
+        <p className="text-slate-300 text-xs sm:text-sm my-1">
+          <strong className="text-white">Email:</strong> symposium@mahendra.edu
+        </p>
+        <p className="text-slate-300 text-xs sm:text-sm my-1">
+          <strong className="text-white">Phone:</strong> +91 98765 43210
+        </p>
+        <p className="text-slate-300 text-xs sm:text-sm my-1">
+          <strong className="text-white">Location:</strong> Mahendra Institute of Technology Campus
+        </p>
+      </div>
       </section>
 
       {/* Registration Modal */}
@@ -477,13 +476,12 @@ export default function Home() {
 
               {message && (
                 <div
-                  className={`text-sm rounded-lg p-3 ${
-                    messageType === 'error'
-                      ? 'bg-red-50 text-red-700 border border-red-200'
-                      : messageType === 'success'
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-blue-50 text-blue-700 border border-blue-200'
-                  }`}
+                  className={`text-sm rounded-lg p-3 ${messageType === 'error'
+                    ? 'bg-red-50 text-red-700 border border-red-200'
+                    : messageType === 'success'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-blue-50 text-blue-700 border border-blue-200'
+                    }`}
                 >
                   {message}
                 </div>
@@ -515,9 +513,8 @@ function Field({ label, value, onChange, type = 'text', placeholder, small, sani
         placeholder={placeholder}
         onChange={handleChange}
         inputMode={sanitize === 'phone' ? 'numeric' : undefined}
-        className={`w-full border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors ${
-          small ? 'text-sm px-3 py-2' : 'px-4 py-2.5'
-        }`}
+        className={`w-full border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors ${small ? 'text-sm px-3 py-2' : 'px-4 py-2.5'
+          }`}
       />
     </label>
   )
@@ -533,9 +530,8 @@ function Select({ label, value, onChange, options, placeholder, disabled, compac
           disabled={disabled}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={`w-full appearance-none border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors disabled:opacity-50 ${
-            compact ? 'text-sm px-3 py-1.5 pr-8' : 'px-4 py-2.5 pr-9'
-          }`}
+          className={`w-full appearance-none border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors disabled:opacity-50 ${compact ? 'text-sm px-3 py-1.5 pr-8' : 'px-4 py-2.5 pr-9'
+            }`}
         >
           {placeholder && <option value="">{placeholder}</option>}
           {options.map((opt) => (
