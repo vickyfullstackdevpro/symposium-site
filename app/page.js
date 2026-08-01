@@ -34,6 +34,7 @@ export default function Home() {
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('info')
+  const [isModalOpen, setIsModalOpen] = useState(false)
 
   useEffect(() => {
     async function loadEvents() {
@@ -73,8 +74,9 @@ export default function Home() {
 
   function handleLeaderCollegeChange(value) {
     setForm({ ...form, leader_college: value })
-    // Keep members' college in sync unless they've been individually edited already
-    setMembers((prev) => prev.map((m) => (m.college === form.leader_college || m.college === '' ? { ...m, college: value } : m)))
+    setMembers((prev) =>
+      prev.map((m) => (m.college === form.leader_college || m.college === '' ? { ...m, college: value } : m))
+    )
   }
 
   async function handleSubmit(e) {
@@ -117,7 +119,6 @@ export default function Home() {
       }
     }
 
-    // Check every email and phone in the team is unique (leader + all members)
     const allEmails = [form.leader_email.toLowerCase(), ...members.map((m) => m.email.toLowerCase())]
     const allPhones = [form.leader_phone, ...members.map((m) => m.phone)]
 
@@ -283,7 +284,7 @@ export default function Home() {
         email: form.leader_email,
         contact: form.leader_phone,
       },
-      theme: { color: '#14213D' },
+      theme: { color: '#1e3a8a' },
     }
 
     const rzp = new window.Razorpay(options)
@@ -292,153 +293,206 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FAF7F0]">
-      <div className="max-w-2xl mx-auto px-6 py-16">
-        <div className="mb-10">
-          <p className="text-xs tracking-widest uppercase text-[#B5852E] font-medium mb-2" style={{ fontFamily: 'Inter' }}>
-            Symposium 2026
-          </p>
-          <h1 className="text-4xl text-[#14213D] leading-tight" style={{ fontFamily: 'Fraunces', fontWeight: 600 }}>
-            Register your team
+    <div className="min-h-screen flex flex-col bg-white text-slate-800 font-sans">
+      {/* Sticky Navbar */}
+      <header className="sticky top-0 z-50 flex justify-center items-center py-4 px-6 bg-white border-b border-slate-100 shadow-sm">
+        <div className="flex items-center gap-5">
+          <img src="/img/logo.png" alt="College Logo" className="h-10 sm:h-14 object-contain transition-transform hover:scale-105 cursor-pointer" />
+          <img src="/img/title.png" alt="Symposium Title" className="h-10 sm:h-14 object-contain transition-transform hover:scale-105 cursor-pointer" />
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <main className="flex-1 flex justify-center items-center text-center px-5 py-20">
+        <div className="max-w-3xl animate-fade-in-up">
+          <h1 className="font-orbitron text-5xl sm:text-7xl md:text-8xl font-bold bg-gradient-to-r from-[#1e3a8a] to-[#6d28d9] bg-clip-text text-transparent leading-tight mb-2">
+            Tech Blast
           </h1>
-          <p className="text-[#5B6472] mt-2" style={{ fontFamily: 'Inter' }}>
-            Takes about three minutes. You'll pay securely at the end.
+          <h2 className="italic text-2xl sm:text-4xl text-[#b45309] font-medium mb-5">
+            Thotta Thookerelam
+          </h2>
+          <p className="text-slate-500 text-sm sm:text-base max-w-xl mx-auto mb-10 leading-relaxed">
+            Join us for the most exciting technical symposium of the year. Showcase your skills, compete with the best, and win amazing prizes!
+          </p>
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="bg-gradient-to-r from-[#1e3a8a] to-[#6d28d9] text-white px-10 py-4 text-lg font-semibold rounded-full shadow-lg shadow-purple-500/20 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/30 transition-all uppercase tracking-wider"
+          >
+            Register Now
+          </button>
+        </div>
+      </main>
+
+      {/* Announcements Section */}
+      <section className="py-16 px-5 text-center bg-white">
+        <h3 className="text-2xl sm:text-3xl font-semibold text-[#1e3a8a] mb-10">Latest Announcements</h3>
+        <div className="flex flex-wrap justify-center gap-6 max-w-6xl mx-auto">
+          <div className="bg-white border border-slate-200 p-6 rounded-xl w-72 text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all">
+            <h4 className="text-[#6d28d9] font-semibold text-lg mb-2">Paper Presentation</h4>
+            <p className="text-slate-500 text-sm">Deadline extended to the end of the week. Submit your abstracts now!</p>
+          </div>
+          <div className="bg-white border border-slate-200 p-6 rounded-xl w-72 text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all">
+            <h4 className="text-[#6d28d9] font-semibold text-lg mb-2">Hackathon Themes</h4>
+            <p className="text-slate-500 text-sm">New problem statements released for the 24-hour coding challenge.</p>
+          </div>
+          <div className="bg-white border border-slate-200 p-6 rounded-xl w-72 text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all">
+            <h4 className="text-[#6d28d9] font-semibold text-lg mb-2">Surprise Events</h4>
+            <p className="text-slate-500 text-sm">On-the-spot technical and non-technical events added to the roster.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer Contact Section */}
+      <section className="relative w-full min-h-[250px] bg-cover bg-center flex justify-center items-center p-8 mt-10 bg-[linear-gradient(rgba(0,0,0,0.75),rgba(0,0,0,0.75)),url('/img/college-bottom.jpg')]">
+        <div className="text-center max-w-lg w-full text-white">
+          <h3 className="font-orbitron text-xl mb-4 tracking-widest uppercase">Get in Touch</h3>
+          <p className="text-slate-300 text-xs sm:text-sm my-1">
+            <strong className="text-white">Email:</strong> symposium@mahendra.edu
+          </p>
+          <p className="text-slate-300 text-xs sm:text-sm my-1">
+            <strong className="text-white">Phone:</strong> +91 98765 43210
+          </p>
+          <p className="text-slate-300 text-xs sm:text-sm my-1">
+            <strong className="text-white">Location:</strong> Mahendra Institute of Technology Campus
           </p>
         </div>
+      </section>
 
-        <form
-          onSubmit={handleSubmit}
-          className="bg-white rounded-2xl border border-[#EDE8DC] shadow-sm p-8 space-y-6"
-          style={{ fontFamily: 'Inter' }}
-        >
-          <div className="space-y-4">
-            <h2 className="text-xs uppercase tracking-wider text-[#8B8577] font-medium">Event & team</h2>
+      {/* Registration Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-white my-8 p-6 sm:p-8 rounded-2xl max-w-xl w-full relative shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <button
+              onClick={() => setIsModalOpen(false)}
+              className="absolute top-4 right-5 text-slate-400 text-3xl hover:text-red-500 transition-colors"
+            >
+              &times;
+            </button>
 
-            <Select
-              label="Event"
-              value={selectedEventId}
-              onChange={handleEventChange}
-              placeholder="Select an event"
-              options={events.map((ev) => ({ value: ev.id, label: `${ev.event} — ₹${ev.price}` }))}
-            />
+            <h2 className="text-2xl font-semibold text-[#1e3a8a] mb-6 text-center font-orbitron">
+              Register for Tech Blast
+            </h2>
 
-            <Field
-              label="Team name"
-              value={form.team_name}
-              onChange={(v) => setForm({ ...form, team_name: v })}
-              placeholder="e.g. Byte Force"
-              sanitize="text"
-            />
-          </div>
+            <form onSubmit={handleSubmit} className="space-y-6 text-left">
+              <div className="space-y-4">
+                <h3 className="text-xs uppercase tracking-wider text-slate-400 font-semibold">Event & Team</h3>
+                <Select
+                  label="Event"
+                  value={selectedEventId}
+                  onChange={handleEventChange}
+                  placeholder="Select an event"
+                  options={events.map((ev) => ({ value: ev.id, label: `${ev.event} — ₹${ev.price}` }))}
+                />
+                <Field
+                  label="Team name"
+                  value={form.team_name}
+                  onChange={(v) => setForm({ ...form, team_name: v })}
+                  placeholder="e.g. Byte Force"
+                  sanitize="text"
+                />
+              </div>
 
-          <div className="h-px bg-[#EDE8DC]" />
+              <div className="h-px bg-slate-200" />
 
-          <div className="space-y-4">
-            <h2 className="text-xs uppercase tracking-wider text-[#8B8577] font-medium">Team leader</h2>
-            <div className="grid grid-cols-2 gap-4">
-              <Field
-                label="Full name"
-                value={form.leader_name}
-                onChange={(v) => setForm({ ...form, leader_name: v })}
-                sanitize="text"
-              />
-              <Field
-                label="College"
-                value={form.leader_college}
-                onChange={handleLeaderCollegeChange}
-                sanitize="text"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <Field
-                label="Email"
-                type="email"
-                value={form.leader_email}
-                onChange={(v) => setForm({ ...form, leader_email: v })}
-                sanitize="email"
-              />
-              <Field
-                label="Phone"
-                value={form.leader_phone}
-                onChange={(v) => setForm({ ...form, leader_phone: v })}
-                sanitize="phone"
-              />
-            </div>
-          </div>
-
-          <div className="h-px bg-[#EDE8DC]" />
-
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs uppercase tracking-wider text-[#8B8577] font-medium">Team size</h2>
-              <Select
-                value={teamSize}
-                onChange={(v) => updateTeamSize(Number(v))}
-                disabled={!selectedEvent}
-                options={Array.from({ length: maxSize - minSize + 1 }, (_, i) => minSize + i).map((n) => ({
-                  value: n,
-                  label: `${n} member${n > 1 ? 's' : ''} (incl. leader)`,
-                }))}
-                compact
-              />
-            </div>
-
-            {selectedEvent && (
-              <p className="text-xs text-[#8B8577]">
-                This event requires {minSize === maxSize ? `exactly ${minSize}` : `${minSize}–${maxSize}`} member(s).
-              </p>
-            )}
-
-            {members.length > 0 && (
-              <p className="text-xs text-[#8B8577]">Add details for the rest of your team below.</p>
-            )}
-
-            {members.map((m, i) => (
-              <div key={i} className="bg-[#FAF7F0] rounded-xl p-4 space-y-3">
-                <p className="text-sm font-medium text-[#14213D]">
-                  Member {i + 2}
-                </p>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field small label="Name" value={m.name} onChange={(v) => updateMember(i, 'name', v)} sanitize="text" />
-                  <Field small label="College" value={m.college} onChange={(v) => updateMember(i, 'college', v)} sanitize="text" />
-                  <Field small label="Email" value={m.email} onChange={(v) => updateMember(i, 'email', v)} sanitize="email" />
-                  <Field small label="Phone" value={m.phone} onChange={(v) => updateMember(i, 'phone', v)} sanitize="phone" />
+              <div className="space-y-4">
+                <h3 className="text-xs uppercase tracking-wider text-slate-400 font-semibold">Team Leader</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field
+                    label="Full name"
+                    value={form.leader_name}
+                    onChange={(v) => setForm({ ...form, leader_name: v })}
+                    sanitize="text"
+                  />
+                  <Field
+                    label="College"
+                    value={form.leader_college}
+                    onChange={handleLeaderCollegeChange}
+                    sanitize="text"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field
+                    label="Email"
+                    type="email"
+                    value={form.leader_email}
+                    onChange={(v) => setForm({ ...form, leader_email: v })}
+                    sanitize="email"
+                  />
+                  <Field
+                    label="Phone"
+                    value={form.leader_phone}
+                    onChange={(v) => setForm({ ...form, leader_phone: v })}
+                    sanitize="phone"
+                  />
                 </div>
               </div>
-            ))}
+
+              <div className="h-px bg-slate-200" />
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs uppercase tracking-wider text-slate-400 font-semibold">Team Size</h3>
+                  <Select
+                    value={teamSize}
+                    onChange={(v) => updateTeamSize(Number(v))}
+                    disabled={!selectedEvent}
+                    options={Array.from({ length: maxSize - minSize + 1 }, (_, i) => minSize + i).map((n) => ({
+                      value: n,
+                      label: `${n} member${n > 1 ? 's' : ''} (incl. leader)`,
+                    }))}
+                    compact
+                  />
+                </div>
+
+                {selectedEvent && (
+                  <p className="text-xs text-slate-500">
+                    This event requires {minSize === maxSize ? `exactly ${minSize}` : `${minSize}–${maxSize}`} member(s).
+                  </p>
+                )}
+
+                {members.map((m, i) => (
+                  <div key={i} className="bg-slate-50 rounded-xl p-4 space-y-3 border border-slate-200">
+                    <p className="text-sm font-medium text-[#1e3a8a]">Member {i + 2}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Field small label="Name" value={m.name} onChange={(v) => updateMember(i, 'name', v)} sanitize="text" />
+                      <Field small label="College" value={m.college} onChange={(v) => updateMember(i, 'college', v)} sanitize="text" />
+                      <Field small label="Email" value={m.email} onChange={(v) => updateMember(i, 'email', v)} sanitize="email" />
+                      <Field small label="Phone" value={m.phone} onChange={(v) => updateMember(i, 'phone', v)} sanitize="phone" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full bg-[#1e3a8a] hover:bg-[#6d28d9] text-white font-medium py-3.5 rounded-xl transition-colors disabled:opacity-50 text-sm sm:text-base uppercase tracking-wider"
+              >
+                {submitting
+                  ? 'Preparing payment…'
+                  : selectedEvent
+                    ? `Continue to payment — ₹${selectedEvent.price}`
+                    : 'Continue to payment'}
+              </button>
+
+              {message && (
+                <div
+                  className={`text-sm rounded-lg p-3 ${
+                    messageType === 'error'
+                      ? 'bg-red-50 text-red-700 border border-red-200'
+                      : messageType === 'success'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-blue-50 text-blue-700 border border-blue-200'
+                  }`}
+                >
+                  {message}
+                </div>
+              )}
+            </form>
           </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full bg-[#14213D] hover:bg-[#1D2E52] text-white font-medium py-3.5 rounded-xl transition-colors disabled:opacity-50"
-          >
-            {submitting
-              ? 'Preparing payment…'
-              : selectedEvent
-                ? `Continue to payment — ₹${selectedEvent.price}`
-                : 'Continue to payment'}
-          </button>
-
-          {message && (
-            <div
-              className={`text-sm rounded-lg p-3 ${messageType === 'error'
-                ? 'bg-red-50 text-red-700'
-                : messageType === 'success'
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-blue-50 text-blue-700'
-                }`}
-            >
-              {message}
-            </div>
-          )}
-        </form>
-
-        <p className="text-center text-xs text-[#8B8577] mt-6" style={{ fontFamily: 'Inter' }}>
-          Payments are processed securely by Razorpay.
-        </p>
-      </div>
-    </main>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -453,7 +507,7 @@ function Field({ label, value, onChange, type = 'text', placeholder, small, sani
 
   return (
     <label className="block">
-      <span className={`block text-[#5B6472] mb-1 ${small ? 'text-xs' : 'text-sm'}`}>{label}</span>
+      <span className={`block text-slate-500 mb-1 ${small ? 'text-xs' : 'text-sm'}`}>{label}</span>
       <input
         type={type}
         required
@@ -461,8 +515,9 @@ function Field({ label, value, onChange, type = 'text', placeholder, small, sani
         placeholder={placeholder}
         onChange={handleChange}
         inputMode={sanitize === 'phone' ? 'numeric' : undefined}
-        className={`w-full border border-[#EDE8DC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#14213D]/20 focus:border-[#14213D] transition-colors ${small ? 'text-sm px-3 py-2' : 'px-4 py-2.5'
-          }`}
+        className={`w-full border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors ${
+          small ? 'text-sm px-3 py-2' : 'px-4 py-2.5'
+        }`}
       />
     </label>
   )
@@ -471,14 +526,14 @@ function Field({ label, value, onChange, type = 'text', placeholder, small, sani
 function Select({ label, value, onChange, options, placeholder, disabled, compact }) {
   return (
     <label className="block">
-      {label && <span className="block text-sm text-[#5B6472] mb-1">{label}</span>}
+      {label && <span className="block text-sm text-slate-500 mb-1">{label}</span>}
       <div className="relative">
         <select
           required
           disabled={disabled}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={`w-full appearance-none border border-[#EDE8DC] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#14213D]/20 focus:border-[#14213D] transition-colors disabled:opacity-50 disabled:bg-[#FAF7F0] ${
+          className={`w-full appearance-none border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors disabled:opacity-50 ${
             compact ? 'text-sm px-3 py-1.5 pr-8' : 'px-4 py-2.5 pr-9'
           }`}
         >
@@ -488,8 +543,10 @@ function Select({ label, value, onChange, options, placeholder, disabled, compac
           ))}
         </select>
         <svg
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8B8577]"
-          fill="none" stroke="currentColor" viewBox="0 0 24 24"
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
         >
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
