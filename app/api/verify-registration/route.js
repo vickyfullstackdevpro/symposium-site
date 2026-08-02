@@ -26,7 +26,6 @@ export async function POST(req) {
     .select('*, team_members(*)')
     .eq('id', id)
     .eq('qr_token', token)
-    .eq('payment_status', 'paid')
     .maybeSingle()
 
   if (error || !reg) {

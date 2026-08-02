@@ -43,14 +43,14 @@ export default function ScanPage() {
             html5QrCode.pause()
             verifyCode(decodedText)
           },
-          () => {}
+          () => { }
         )
         .catch((err) => console.error('Camera start error:', err))
     })
 
     return () => {
       if (scannerRef.current) {
-        scannerRef.current.stop().catch(() => {})
+        scannerRef.current.stop().catch(() => { })
       }
     }
   }, [authed])
@@ -141,6 +141,12 @@ export default function ScanPage() {
             <div>
               <p className="text-xs text-[#8B8577]">Members</p>
               <p className="text-[#14213D]">{result.team_members?.map((m) => m.name).join(', ')}</p>
+            </div>
+            <div>
+              <p className="text-xs text-[#8B8577]">Payment Status</p>
+              <p className={result.payment_status === 'paid' ? 'text-emerald-700 font-medium' : 'text-red-600 font-bold'}>
+                {result.payment_status === 'paid' ? 'PAID' : 'PENDING / UNPAID'}
+              </p>
             </div>
             <div>
               <p className="text-xs text-[#8B8577]">Status</p>

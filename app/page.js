@@ -21,9 +21,12 @@ function isValidEmail(value) {
 
 export default function Home() {
   const [events, setEvents] = useState([])
+  const [announcements, setAnnouncements] = useState([])
   const [selectedEventId, setSelectedEventId] = useState('')
   const [teamSize, setTeamSize] = useState(1)
   const [members, setMembers] = useState([])
+  const [pptFile, setPptFile] = useState(null)
+  
   const [form, setForm] = useState({
     team_name: '',
     leader_name: '',
@@ -37,11 +40,15 @@ export default function Home() {
   const [isModalOpen, setIsModalOpen] = useState(false)
 
   useEffect(() => {
-    async function loadEvents() {
-      const { data, error } = await supabase.from('events').select('*').order('event')
-      if (!error) setEvents(data)
+    async function loadData() {
+      const [{ data: evData }, { data: annData }] = await Promise.all([
+        supabase.from('events').select('*').order('event'),
+        supabase.from('announcements').select('*').order('created_at', { ascending: false })
+      ])
+      if (evData) setEvents(evData)
+      if (annData) setAnnouncements(annData)
     }
-    loadEvents()
+    loadData()
   }, [])
 
   const selectedEvent = events.find((ev) => ev.id === Number(selectedEventId))
@@ -50,11 +57,24 @@ export default function Home() {
 
   function handleEventChange(id) {
     setSelectedEventId(id)
+    setPptFile(null) // Reset file if event changes
     const ev = events.find((e) => e.id === Number(id))
     if (ev) {
       const min = ev.min_size || 1
       updateTeamSize(min)
     }
+  }
+
+  function handleFileChange(e) {
+    const file = e.target.files[0]
+    if (file && file.size > 10 * 1024 * 1024) {
+      setMessageType('error')
+      setMessage('File must be less than 10MB')
+      e.target.value = ''
+      setPptFile(null)
+      return
+    }
+    setPptFile(file)
   }
 
   function updateTeamSize(size) {
@@ -91,6 +111,12 @@ export default function Home() {
     if (teamSize < minSize || teamSize > maxSize) {
       setMessageType('error')
       setMessage(`This event requires a team size between ${minSize} and ${maxSize}.`)
+      return
+    }
+
+    if (selectedEvent.event.toLowerCase().includes('paper presentation') && !pptFile) {
+      setMessageType('error')
+      setMessage('Please upload your presentation file.')
       return
     }
 
@@ -135,7 +161,7 @@ export default function Home() {
     }
 
     setSubmitting(true)
-    setMessage('')
+    setMessage('Processing...')
 
     const { data: existing, error: checkError } = await supabase
       .from('registrations')
@@ -158,6 +184,27 @@ export default function Home() {
       return
     }
 
+    // Handle PPT Upload if applicable
+    let presentation_url = null
+    if (selectedEvent.event.toLowerCase().includes('paper presentation') && pptFile) {
+      setMessage('Uploading presentation...')
+      const fileExt = pptFile.name.split('.').pop()
+      const fileName = `${Date.now()}_${form.team_name.replace(/[^a-zA-Z0-9]/g, '_')}.${fileExt}`
+      
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('presentations')
+        .upload(fileName, pptFile)
+
+      if (uploadError) {
+        setMessageType('error')
+        setMessage('File upload failed: ' + uploadError.message)
+        setSubmitting(false)
+        return
+      }
+      presentation_url = supabase.storage.from('presentations').getPublicUrl(fileName).data.publicUrl
+    }
+
+    setMessage('Initiating payment...')
     const amount = selectedEvent.price
 
     const { data: pendingMatch } = await supabase
@@ -178,6 +225,7 @@ export default function Home() {
           leader_name: form.leader_name,
           leader_phone: form.leader_phone,
           amount: amount,
+          presentation_url: presentation_url || null,
         })
         .eq('id', pendingMatch.id)
         .select()
@@ -202,6 +250,7 @@ export default function Home() {
           leader_email: form.leader_email,
           leader_phone: form.leader_phone,
           amount: amount,
+          presentation_url: presentation_url || null,
           payment_status: 'pending',
         }])
         .select()
@@ -294,15 +343,13 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 font-sans">
-      {/* Sticky Navbar */}
-      <header className="sticky top-0 z-50 flex justify-center items-center py-4 px-6 bg-white border-b border-slate-100 shadow-sm">
+      <header className="sticky top-0 z-40 flex justify-center items-center py-4 px-6 bg-white border-b border-slate-100 shadow-sm">
         <div className="flex items-center gap-5">
           <img src="/Img/logo.png" alt="College Logo" className="h-10 sm:h-14 object-contain transition-transform hover:scale-105 cursor-pointer" />
           <img src="/Img/title.png" alt="Symposium Title" className="h-10 sm:h-14 object-contain transition-transform hover:scale-105 cursor-pointer" />
         </div>
       </header>
 
-      {/* Hero Section */}
       <main className="flex-1 flex justify-center items-center text-center px-5 py-20">
         <div className="max-w-3xl animate-fade-in-up">
           <h1 className="font-orbitron text-5xl sm:text-7xl md:text-8xl font-bold bg-gradient-to-r from-[#1e3a8a] to-[#6d28d9] bg-clip-text text-transparent leading-tight mb-2">
@@ -323,41 +370,37 @@ export default function Home() {
         </div>
       </main>
 
-      {/* Announcements Section */}
       <section className="py-16 px-5 text-center bg-white">
         <h3 className="text-2xl sm:text-3xl font-semibold text-[#1e3a8a] mb-10">Latest Announcements</h3>
         <div className="flex flex-wrap justify-center gap-6 max-w-6xl mx-auto">
-          <div className="bg-white border border-slate-200 p-6 rounded-xl w-72 text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all">
-            <h4 className="text-[#6d28d9] font-semibold text-lg mb-2">Paper Presentation</h4>
-            <p className="text-slate-500 text-sm">Deadline extended to the end of the week. Submit your abstracts now!</p>
-          </div>
-          <div className="bg-white border border-slate-200 p-6 rounded-xl w-72 text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all">
-            <h4 className="text-[#6d28d9] font-semibold text-lg mb-2">Hackathon Themes</h4>
-            <p className="text-slate-500 text-sm">New problem statements released for the 24-hour coding challenge.</p>
-          </div>
-          <div className="bg-white border border-slate-200 p-6 rounded-xl w-72 text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all">
-            <h4 className="text-[#6d28d9] font-semibold text-lg mb-2">Surprise Events</h4>
-            <p className="text-slate-500 text-sm">On-the-spot technical and non-technical events added to the roster.</p>
-          </div>
+          {announcements.length > 0 ? (
+            announcements.map((ann) => (
+              <div key={ann.id} className="bg-white border border-slate-200 p-6 rounded-xl w-72 text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all">
+                <h4 className="text-[#6d28d9] font-semibold text-lg mb-2">{ann.title}</h4>
+                <p className="text-slate-500 text-sm">{ann.description}</p>
+              </div>
+            ))
+          ) : (
+            <p className="text-slate-400">Stay tuned! Announcements will appear here.</p>
+          )}
         </div>
       </section>
 
-      {/* Footer Contact Section */}
-      <section className="relative w-full min-h-[250px] bg-cover bg-center flex justify-center items-center p-8 mt-10 bg-[linear-gradient(rgba(0,0,0,0.75),rgba(0,0,0,0.75)),url('/Img/college-bottom.jpg')]">        <div className="text-center max-w-lg w-full text-white">
-        <h3 className="font-orbitron text-xl mb-4 tracking-widest uppercase">Get in Touch</h3>
-        <p className="text-slate-300 text-xs sm:text-sm my-1">
-          <strong className="text-white">Email:</strong> symposium@mahendra.edu
-        </p>
-        <p className="text-slate-300 text-xs sm:text-sm my-1">
-          <strong className="text-white">Phone:</strong> +91 98765 43210
-        </p>
-        <p className="text-slate-300 text-xs sm:text-sm my-1">
-          <strong className="text-white">Location:</strong> Mahendra Institute of Technology Campus
-        </p>
-      </div>
+      <section className="relative w-full min-h-[250px] bg-cover bg-center flex justify-center items-center p-8 mt-10 bg-[linear-gradient(rgba(0,0,0,0.75),rgba(0,0,0,0.75)),url('/Img/college-bottom.jpg')]">
+        <div className="text-center max-w-lg w-full text-white">
+          <h3 className="font-orbitron text-xl mb-4 tracking-widest uppercase">Get in Touch</h3>
+          <p className="text-slate-300 text-xs sm:text-sm my-1">
+            <strong className="text-white">Email:</strong> symposium@mahendra.edu
+          </p>
+          <p className="text-slate-300 text-xs sm:text-sm my-1">
+            <strong className="text-white">Phone:</strong> +91 98765 43210
+          </p>
+          <p className="text-slate-300 text-xs sm:text-sm my-1">
+            <strong className="text-white">Location:</strong> Mahendra Institute of Technology Campus
+          </p>
+        </div>
       </section>
 
-      {/* Registration Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
           <div className="bg-white my-8 p-6 sm:p-8 rounded-2xl max-w-xl w-full relative shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
@@ -382,6 +425,21 @@ export default function Home() {
                   placeholder="Select an event"
                   options={events.map((ev) => ({ value: ev.id, label: `${ev.event} — ₹${ev.price}` }))}
                 />
+                
+                {selectedEvent?.event?.toLowerCase().includes('paper presentation') && (
+                  <label className="block bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <span className="block text-slate-500 mb-2 text-sm font-medium">Upload Presentation (PDF/PPTX) *</span>
+                    <input
+                      type="file"
+                      accept=".pdf,.ppt,.pptx"
+                      onChange={handleFileChange}
+                      required
+                      className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[#1e3a8a] file:text-white hover:file:bg-[#6d28d9] transition-all cursor-pointer"
+                    />
+                    <span className="block text-xs text-slate-400 mt-2">Max file size: 10MB</span>
+                  </label>
+                )}
+
                 <Field
                   label="Team name"
                   value={form.team_name}
@@ -396,33 +454,12 @@ export default function Home() {
               <div className="space-y-4">
                 <h3 className="text-xs uppercase tracking-wider text-slate-400 font-semibold">Team Leader</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field
-                    label="Full name"
-                    value={form.leader_name}
-                    onChange={(v) => setForm({ ...form, leader_name: v })}
-                    sanitize="text"
-                  />
-                  <Field
-                    label="College"
-                    value={form.leader_college}
-                    onChange={handleLeaderCollegeChange}
-                    sanitize="text"
-                  />
+                  <Field label="Full name" value={form.leader_name} onChange={(v) => setForm({ ...form, leader_name: v })} sanitize="text" />
+                  <Field label="College" value={form.leader_college} onChange={handleLeaderCollegeChange} sanitize="text" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field
-                    label="Email"
-                    type="email"
-                    value={form.leader_email}
-                    onChange={(v) => setForm({ ...form, leader_email: v })}
-                    sanitize="email"
-                  />
-                  <Field
-                    label="Phone"
-                    value={form.leader_phone}
-                    onChange={(v) => setForm({ ...form, leader_phone: v })}
-                    sanitize="phone"
-                  />
+                  <Field label="Email" type="email" value={form.leader_email} onChange={(v) => setForm({ ...form, leader_email: v })} sanitize="email" />
+                  <Field label="Phone" value={form.leader_phone} onChange={(v) => setForm({ ...form, leader_phone: v })} sanitize="phone" />
                 </div>
               </div>
 
@@ -468,7 +505,7 @@ export default function Home() {
                 className="w-full bg-[#1e3a8a] hover:bg-[#6d28d9] text-white font-medium py-3.5 rounded-xl transition-colors disabled:opacity-50 text-sm sm:text-base uppercase tracking-wider"
               >
                 {submitting
-                  ? 'Preparing payment…'
+                  ? 'Processing...'
                   : selectedEvent
                     ? `Continue to payment — ₹${selectedEvent.price}`
                     : 'Continue to payment'}
@@ -476,12 +513,13 @@ export default function Home() {
 
               {message && (
                 <div
-                  className={`text-sm rounded-lg p-3 ${messageType === 'error'
-                    ? 'bg-red-50 text-red-700 border border-red-200'
-                    : messageType === 'success'
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : 'bg-blue-50 text-blue-700 border border-blue-200'
-                    }`}
+                  className={`text-sm rounded-lg p-3 ${
+                    messageType === 'error'
+                      ? 'bg-red-50 text-red-700 border border-red-200'
+                      : messageType === 'success'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-blue-50 text-blue-700 border border-blue-200'
+                  }`}
                 >
                   {message}
                 </div>
@@ -513,8 +551,9 @@ function Field({ label, value, onChange, type = 'text', placeholder, small, sani
         placeholder={placeholder}
         onChange={handleChange}
         inputMode={sanitize === 'phone' ? 'numeric' : undefined}
-        className={`w-full border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors ${small ? 'text-sm px-3 py-2' : 'px-4 py-2.5'
-          }`}
+        className={`w-full border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors ${
+          small ? 'text-sm px-3 py-2' : 'px-4 py-2.5'
+        }`}
       />
     </label>
   )
@@ -530,8 +569,9 @@ function Select({ label, value, onChange, options, placeholder, disabled, compac
           disabled={disabled}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={`w-full appearance-none border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors disabled:opacity-50 ${compact ? 'text-sm px-3 py-1.5 pr-8' : 'px-4 py-2.5 pr-9'
-            }`}
+          className={`w-full appearance-none border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors disabled:opacity-50 ${
+            compact ? 'text-sm px-3 py-1.5 pr-8' : 'px-4 py-2.5 pr-9'
+          }`}
         >
           {placeholder && <option value="">{placeholder}</option>}
           {options.map((opt) => (
@@ -540,9 +580,7 @@ function Select({ label, value, onChange, options, placeholder, disabled, compac
         </select>
         <svg
           className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" viewBox="0 0 24 24"
         >
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
