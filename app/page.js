@@ -57,7 +57,7 @@ export default function Home() {
 
   function handleEventChange(id) {
     setSelectedEventId(id)
-    setPptFile(null) // Reset file if event changes
+    setPptFile(null)
     const ev = events.find((e) => e.id === Number(id))
     if (ev) {
       const min = ev.min_size || 1
@@ -184,7 +184,6 @@ export default function Home() {
       return
     }
 
-    // Handle PPT Upload if applicable
     let presentation_url = null
     if (selectedEvent.event.toLowerCase().includes('paper presentation') && pptFile) {
       setMessage('Uploading presentation...')
@@ -350,7 +349,7 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="flex-1 flex justify-center items-center text-center px-5 py-20">
+      <main className="flex-1 flex justify-center items-center text-center px-5 py-12 md:py-20">
         <div className="max-w-3xl animate-fade-in-up">
           <h1 className="font-orbitron text-5xl sm:text-7xl md:text-8xl font-bold bg-gradient-to-r from-[#1e3a8a] to-[#6d28d9] bg-clip-text text-transparent leading-tight mb-2">
             Tech Blast
@@ -370,23 +369,25 @@ export default function Home() {
         </div>
       </main>
 
-      <section className="py-16 px-5 text-center bg-white">
-        <h3 className="text-2xl sm:text-3xl font-semibold text-[#1e3a8a] mb-10">Latest Announcements</h3>
-        <div className="flex flex-wrap justify-center gap-6 max-w-6xl mx-auto">
+      <section className="py-12 md:py-16 px-0 md:px-5 text-center bg-white w-full overflow-hidden">
+        <h3 className="text-2xl sm:text-3xl font-semibold text-[#1e3a8a] mb-10 px-5">Latest Announcements</h3>
+        
+        {/* Horizontal Scroll on Mobile, Grid on Desktop */}
+        <div className="flex md:flex-wrap md:justify-center gap-6 max-w-6xl mx-auto overflow-x-auto snap-x snap-mandatory no-scrollbar px-6 md:px-0 pb-8 -mb-4">
           {announcements.length > 0 ? (
             announcements.map((ann) => (
-              <div key={ann.id} className="bg-white border border-slate-200 p-6 rounded-xl w-72 text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all">
+              <div key={ann.id} className="snap-center shrink-0 w-[85vw] md:w-72 bg-white border border-slate-200 p-6 rounded-xl text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all">
                 <h4 className="text-[#6d28d9] font-semibold text-lg mb-2">{ann.title}</h4>
-                <p className="text-slate-500 text-sm">{ann.description}</p>
+                <p className="text-slate-500 text-sm whitespace-pre-wrap">{ann.description}</p>
               </div>
             ))
           ) : (
-            <p className="text-slate-400">Stay tuned! Announcements will appear here.</p>
+            <p className="text-slate-400 w-full text-center">Stay tuned! Announcements will appear here.</p>
           )}
         </div>
       </section>
 
-      <section className="relative w-full min-h-[250px] bg-cover bg-center flex justify-center items-center p-8 mt-10 bg-[linear-gradient(rgba(0,0,0,0.75),rgba(0,0,0,0.75)),url('/Img/college-bottom.jpg')]">
+      <section className="relative w-full min-h-[250px] bg-cover bg-center flex justify-center items-center p-8 mt-4 md:mt-10 bg-[linear-gradient(rgba(0,0,0,0.75),rgba(0,0,0,0.75)),url('/Img/college-bottom.jpg')]">
         <div className="text-center max-w-lg w-full text-white">
           <h3 className="font-orbitron text-xl mb-4 tracking-widest uppercase">Get in Touch</h3>
           <p className="text-slate-300 text-xs sm:text-sm my-1">
@@ -434,7 +435,7 @@ export default function Home() {
                       accept=".pdf,.ppt,.pptx"
                       onChange={handleFileChange}
                       required
-                      className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[#1e3a8a] file:text-white hover:file:bg-[#6d28d9] transition-all cursor-pointer"
+                      className="w-full text-base sm:text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[#1e3a8a] file:text-white hover:file:bg-[#6d28d9] transition-all cursor-pointer"
                     />
                     <span className="block text-xs text-slate-400 mt-2">Max file size: 10MB</span>
                   </label>
@@ -551,8 +552,9 @@ function Field({ label, value, onChange, type = 'text', placeholder, small, sani
         placeholder={placeholder}
         onChange={handleChange}
         inputMode={sanitize === 'phone' ? 'numeric' : undefined}
+        /* Adjusted text-base for mobile to prevent iOS zooming */
         className={`w-full border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors ${
-          small ? 'text-sm px-3 py-2' : 'px-4 py-2.5'
+          small ? 'text-base sm:text-sm px-3 py-2' : 'text-base sm:text-sm px-4 py-2.5'
         }`}
       />
     </label>
@@ -569,8 +571,9 @@ function Select({ label, value, onChange, options, placeholder, disabled, compac
           disabled={disabled}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          /* Adjusted text-base for mobile to prevent iOS zooming */
           className={`w-full appearance-none border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors disabled:opacity-50 ${
-            compact ? 'text-sm px-3 py-1.5 pr-8' : 'px-4 py-2.5 pr-9'
+            compact ? 'text-base sm:text-sm px-3 py-1.5 pr-8' : 'text-base sm:text-sm px-4 py-2.5 pr-9'
           }`}
         >
           {placeholder && <option value="">{placeholder}</option>}
