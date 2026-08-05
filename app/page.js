@@ -39,7 +39,6 @@ export default function Home() {
   const [messageType, setMessageType] = useState('info')
   const [isModalOpen, setIsModalOpen] = useState(false)
 
-  // --- NEW: Auto-scroll references and state ---
   const scrollRef = useRef(null)
   const [isHovered, setIsHovered] = useState(false)
 
@@ -55,22 +54,19 @@ export default function Home() {
     loadData()
   }, [])
 
-  // --- NEW: Auto-scroll logic ---
   useEffect(() => {
     const el = scrollRef.current
-    // Stop scrolling if element doesn't exist, user is hovering, or there are no announcements
     if (!el || isHovered || announcements.length === 0) return
 
     let animationFrameId
     const scroll = () => {
-      // Don't scroll if all items fit on the screen
+      // Don't scroll if all items fit on the screen (e.g. on Desktop where they wrap)
       if (el.scrollWidth <= el.clientWidth) return
 
-      // Reset to start if we've reached the end
       if (el.scrollLeft >= el.scrollWidth - el.clientWidth - 1) {
         el.scrollLeft = 0
       } else {
-        el.scrollLeft += 1 // This controls the speed (higher = faster)
+        el.scrollLeft += 1 
       }
       animationFrameId = requestAnimationFrame(scroll)
     }
@@ -78,7 +74,6 @@ export default function Home() {
     animationFrameId = requestAnimationFrame(scroll)
     return () => cancelAnimationFrame(animationFrameId)
   }, [isHovered, announcements])
-  // ------------------------------
 
   const selectedEvent = events.find((ev) => ev.id === Number(selectedEventId))
   const minSize = selectedEvent?.min_size || 1
@@ -380,6 +375,10 @@ export default function Home() {
 
       <main className="flex-1 flex justify-center items-center text-center px-5 py-12 md:py-20">
         <div className="max-w-3xl animate-fade-in-up">
+          {/* Organized by Department Tag */}
+          <p className="uppercase tracking-widest text-xs sm:text-sm text-[#1e3a8a] font-semibold mb-4 sm:mb-6">
+            Department of Computer Science and Engineering presents
+          </p>
           <h1 className="font-orbitron text-5xl sm:text-7xl md:text-8xl font-bold bg-gradient-to-r from-[#1e3a8a] to-[#6d28d9] bg-clip-text text-transparent leading-tight mb-2">
             Tech Blast
           </h1>
@@ -401,18 +400,18 @@ export default function Home() {
       <section className="py-12 md:py-16 px-0 md:px-5 text-center bg-white w-full overflow-hidden">
         <h3 className="text-2xl sm:text-3xl font-semibold text-[#1e3a8a] mb-10 px-5">Latest Announcements</h3>
         
-        {/* Horizontal Scroll logic attached here */}
+        {/* Adjusted classes: flex-wrap on md+, overflow-hidden on md+, pointer reset on md+ */}
         <div 
           ref={scrollRef}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
           onTouchStart={() => setIsHovered(true)}
           onTouchEnd={() => setIsHovered(false)}
-          className="flex gap-6 max-w-6xl mx-auto overflow-x-auto no-scrollbar px-6 md:px-0 pb-8 -mb-4 cursor-grab active:cursor-grabbing"
+          className="flex md:flex-wrap md:justify-center gap-6 max-w-6xl mx-auto overflow-x-auto md:overflow-visible no-scrollbar px-6 md:px-0 pb-8 -mb-4 cursor-grab md:cursor-auto active:cursor-grabbing md:active:cursor-auto"
         >
           {announcements.length > 0 ? (
             announcements.map((ann) => (
-              <div key={ann.id} className="shrink-0 w-[85vw] md:w-80 bg-white border border-slate-200 p-6 rounded-xl text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all cursor-pointer">
+              <div key={ann.id} className="shrink-0 w-[85vw] md:w-80 bg-white border border-slate-200 p-6 rounded-xl text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all cursor-pointer md:cursor-auto">
                 <h4 className="text-[#6d28d9] font-semibold text-lg mb-2">{ann.title}</h4>
                 <p className="text-slate-500 text-sm whitespace-pre-wrap">{ann.description}</p>
               </div>
@@ -423,7 +422,41 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="relative w-full min-h-[250px] bg-cover bg-center flex justify-center items-center p-8 mt-4 md:mt-10 bg-[linear-gradient(rgba(0,0,0,0.75),rgba(0,0,0,0.75)),url('/Img/college-bottom.jpg')]">
+      {/* NEW: Events Breakdown Section */}
+      <section className="py-12 md:py-16 px-5 text-center bg-slate-50 border-t border-slate-100">
+        <h3 className="text-2xl sm:text-3xl font-semibold text-[#1e3a8a] mb-3">Events Breakdown</h3>
+        <p className="text-slate-500 max-w-2xl mx-auto mb-10 text-sm md:text-base">Get ready to compete in our thrilling lineup of technical and non-technical events designed to test your limits.</p>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm text-left hover:shadow-md hover:border-[#1e3a8a]/20 transition-all">
+            <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center text-2xl mb-4">💻</div>
+            <h4 className="text-[#14213D] font-semibold text-lg mb-2">Hackathon</h4>
+            <p className="text-slate-500 text-sm">A 24-hour coding marathon to build innovative solutions for real-world problem statements.</p>
+          </div>
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm text-left hover:shadow-md hover:border-[#1e3a8a]/20 transition-all">
+            <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-lg flex items-center justify-center text-2xl mb-4">📄</div>
+            <h4 className="text-[#14213D] font-semibold text-lg mb-2">Paper Presentation</h4>
+            <p className="text-slate-500 text-sm">Showcase your research and technical communication skills in front of our expert panel.</p>
+          </div>
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm text-left hover:shadow-md hover:border-[#1e3a8a]/20 transition-all">
+            <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-lg flex items-center justify-center text-2xl mb-4">🐛</div>
+            <h4 className="text-[#14213D] font-semibold text-lg mb-2">Code Debugging</h4>
+            <p className="text-slate-500 text-sm">Test your eye for detail. Find and fix bugs in complex code snippets against the clock.</p>
+          </div>
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm text-left hover:shadow-md hover:border-[#1e3a8a]/20 transition-all">
+            <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center text-2xl mb-4">🎯</div>
+            <h4 className="text-[#14213D] font-semibold text-lg mb-2">Technical Quiz</h4>
+            <p className="text-slate-500 text-sm">Compete with the sharpest minds and test your core computer science fundamentals.</p>
+          </div>
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm text-left hover:shadow-md hover:border-[#1e3a8a]/20 transition-all">
+            <div className="w-12 h-12 bg-red-50 text-red-600 rounded-lg flex items-center justify-center text-2xl mb-4">🎮</div>
+            <h4 className="text-[#14213D] font-semibold text-lg mb-2">Surprise Events</h4>
+            <p className="text-slate-500 text-sm">Expect the unexpected! Fun, on-the-spot challenges to keep the energy high.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="relative w-full min-h-[250px] bg-cover bg-center flex justify-center items-center p-8 mt-0 bg-[linear-gradient(rgba(0,0,0,0.75),rgba(0,0,0,0.75)),url('/Img/college-bottom.jpg')]">
         <div className="text-center max-w-lg w-full text-white">
           <h3 className="font-orbitron text-xl mb-4 tracking-widest uppercase">Get in Touch</h3>
           <p className="text-slate-300 text-xs sm:text-sm my-1">
