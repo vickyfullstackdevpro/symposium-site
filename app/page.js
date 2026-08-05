@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 
 function sanitizeText(value) {
@@ -39,6 +39,10 @@ export default function Home() {
   const [messageType, setMessageType] = useState('info')
   const [isModalOpen, setIsModalOpen] = useState(false)
 
+  // --- NEW: Auto-scroll references and state ---
+  const scrollRef = useRef(null)
+  const [isHovered, setIsHovered] = useState(false)
+
   useEffect(() => {
     async function loadData() {
       const [{ data: evData }, { data: annData }] = await Promise.all([
@@ -50,6 +54,31 @@ export default function Home() {
     }
     loadData()
   }, [])
+
+  // --- NEW: Auto-scroll logic ---
+  useEffect(() => {
+    const el = scrollRef.current
+    // Stop scrolling if element doesn't exist, user is hovering, or there are no announcements
+    if (!el || isHovered || announcements.length === 0) return
+
+    let animationFrameId
+    const scroll = () => {
+      // Don't scroll if all items fit on the screen
+      if (el.scrollWidth <= el.clientWidth) return
+
+      // Reset to start if we've reached the end
+      if (el.scrollLeft >= el.scrollWidth - el.clientWidth - 1) {
+        el.scrollLeft = 0
+      } else {
+        el.scrollLeft += 1 // This controls the speed (higher = faster)
+      }
+      animationFrameId = requestAnimationFrame(scroll)
+    }
+    
+    animationFrameId = requestAnimationFrame(scroll)
+    return () => cancelAnimationFrame(animationFrameId)
+  }, [isHovered, announcements])
+  // ------------------------------
 
   const selectedEvent = events.find((ev) => ev.id === Number(selectedEventId))
   const minSize = selectedEvent?.min_size || 1
@@ -372,11 +401,18 @@ export default function Home() {
       <section className="py-12 md:py-16 px-0 md:px-5 text-center bg-white w-full overflow-hidden">
         <h3 className="text-2xl sm:text-3xl font-semibold text-[#1e3a8a] mb-10 px-5">Latest Announcements</h3>
         
-        {/* Horizontal Scroll on Mobile, Grid on Desktop */}
-        <div className="flex md:flex-wrap md:justify-center gap-6 max-w-6xl mx-auto overflow-x-auto snap-x snap-mandatory no-scrollbar px-6 md:px-0 pb-8 -mb-4">
+        {/* Horizontal Scroll logic attached here */}
+        <div 
+          ref={scrollRef}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+          onTouchStart={() => setIsHovered(true)}
+          onTouchEnd={() => setIsHovered(false)}
+          className="flex gap-6 max-w-6xl mx-auto overflow-x-auto no-scrollbar px-6 md:px-0 pb-8 -mb-4 cursor-grab active:cursor-grabbing"
+        >
           {announcements.length > 0 ? (
             announcements.map((ann) => (
-              <div key={ann.id} className="snap-center shrink-0 w-[85vw] md:w-72 bg-white border border-slate-200 p-6 rounded-xl text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all">
+              <div key={ann.id} className="shrink-0 w-[85vw] md:w-80 bg-white border border-slate-200 p-6 rounded-xl text-left shadow-sm hover:-translate-y-2 hover:shadow-lg hover:border-[#6d28d9] transition-all cursor-pointer">
                 <h4 className="text-[#6d28d9] font-semibold text-lg mb-2">{ann.title}</h4>
                 <p className="text-slate-500 text-sm whitespace-pre-wrap">{ann.description}</p>
               </div>
@@ -552,7 +588,6 @@ function Field({ label, value, onChange, type = 'text', placeholder, small, sani
         placeholder={placeholder}
         onChange={handleChange}
         inputMode={sanitize === 'phone' ? 'numeric' : undefined}
-        /* Adjusted text-base for mobile to prevent iOS zooming */
         className={`w-full border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors ${
           small ? 'text-base sm:text-sm px-3 py-2' : 'text-base sm:text-sm px-4 py-2.5'
         }`}
@@ -571,7 +606,6 @@ function Select({ label, value, onChange, options, placeholder, disabled, compac
           disabled={disabled}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          /* Adjusted text-base for mobile to prevent iOS zooming */
           className={`w-full appearance-none border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-colors disabled:opacity-50 ${
             compact ? 'text-base sm:text-sm px-3 py-1.5 pr-8' : 'text-base sm:text-sm px-4 py-2.5 pr-9'
           }`}
